@@ -1,0 +1,287 @@
+# IMPORTANT NOTE: Volume paths mounted on containers are relative to the
+# directory that this file is in (`docker/`) and so probably need to start with
+# `../` to refer to a directory in the main code checkout
+
+volumes:
+  redis:
+  postgres14:
+  rabbitmq:
+  # The contents of /root, so that bash and ipython can store history
+  web_home:
+  couchdb:
+  clickhouse:
+  garage:
+
+services:
+
+  redis:
+    image: redis:6.2.2
+    volumes:
+      - redis:/data:z
+
+  lb_db:
+    image: postgres:14
+    volumes:
+      - postgres14:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:7432:5432"
+    environment:
+      POSTGRES_PASSWORD: 'postgres'
+
+  couchdb:
+    image: couchdb:3.2.2
+    environment:
+      COUCHDB_USER: listenbrainz
+      COUCHDB_PASSWORD: listenbrainz
+    volumes:
+      - ./couchdb_test.ini:/opt/couchdb/etc/local.ini
+      - couchdb:/var/lib/couchdb
+    ports:
+      - "127.0.0.1:5984:5984"
+
+  rabbitmq:
+    image: rabbitmq:3.8.16-management
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq:z
+    ports:
+      - "127.0.0.1:25672:15672"
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.3
+    environment:
+      CLICKHOUSE_USER: listenbrainz
+      CLICKHOUSE_PASSWORD: listenbrainz
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - clickhouse:/var/lib/clickhouse:z
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+
+  garage:
+    build:
+      context: ./garage
+    environment:
+      GARAGE_ACCESS_KEY: GK1e5b4c3a2d0f9e8b7a6c5d40
+      GARAGE_SECRET_KEY: 0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+      GARAGE_BUCKETS: listenbrainz-user-data-exports listenbrainz-user-data-imports
+    volumes:
+      - garage:/var/lib/garage:z
+    ports:
+      - "127.0.0.1:3900:3900"
+    healthcheck:
+      # the S3 api port is open long before the layout is applied and the buckets exist,
+      # the entrypoint only writes this file once provisioning is complete
+      test: ["CMD", "test", "-f", "/tmp/garage-provisioned"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: listenbrainz-dev
+      args:
+        GIT_COMMIT_SHA: HEAD
+    environment:
+      FLASK_APP: listenbrainz.webserver:create_web_app()
+    command: flask run -h 0.0.0.0 -p 80 --debug
+    image: web
+    volumes:
+      - web_home:/root
+      - ..:/code/listenbrainz:z
+      - ../frontend:/static
+    ports:
+      - "127.0.0.1:8100:80"
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      redis:
+        condition: service_started
+      lb_db:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      couchdb:
+        condition: service_started
+      garage:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  api:
+    image: web
+    environment:
+      FLASK_APP: listenbrainz.webserver:create_api_app()
+    command: flask run -h 0.0.0.0 -p 8103 --debug
+    ports:
+      - "127.0.0.1:8103:8103"
+    volumes:
+      - ..:/code/listenbrainz:z
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      redis:
+        condition: service_started
+      lb_db:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      couchdb:
+        condition: service_started
+      garage:
+        condition: service_healthy
+
+  api_compat:
+    image: web
+    environment:
+      FLASK_APP: listenbrainz.webserver:create_api_compat_app()
+    command: flask run -h 0.0.0.0 -p 8101 --debug
+    ports:
+      - "127.0.0.1:8101:8101"
+    volumes:
+      - ..:/code/listenbrainz:z
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - redis
+      - lb_db
+      - rabbitmq
+
+  listen_writer:
+    image: web
+    command: python3 -m "listenbrainz.listen_writer.listen_writer"
+    volumes:
+      - ..:/code/listenbrainz:z
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - redis
+      - lb_db
+      - rabbitmq
+
+  background_tasks:
+    image: web
+    command: python3 -m "listenbrainz.background.background_tasks"
+    volumes:
+      - ..:/code/listenbrainz:z
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      redis:
+        condition: service_started
+      lb_db:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      garage:
+        condition: service_healthy
+
+  listen_outbox:
+    restart: on-failure
+    image: web
+    command: python3 -m "listenbrainz.listen_writer.outbox"
+    volumes:
+      - ..:/code/listenbrainz:z
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - rabbitmq
+      - lb_db
+
+  clickhouse_mapper:
+    restart: on-failure
+    image: web
+    command: python3 -m "listenbrainz.clickhouse.ingestion.mapper"
+    volumes:
+      - ..:/code/listenbrainz:z
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - rabbitmq
+      - lb_db
+
+  clickhouse_query_worker: &clickhouse-worker
+    image: web
+    command: python3 -m "listenbrainz.clickhouse.query_worker"
+    volumes:
+      - ..:/code/listenbrainz:z
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - clickhouse
+      - rabbitmq
+      - lb_db
+
+  clickhouse_writer:
+    <<: *clickhouse-worker
+    restart: on-failure
+    command: python3 -m listenbrainz.clickhouse.ingestion.writer
+
+  clickhouse_result_consumer:
+    <<: *clickhouse-worker
+    command: python3 -m "listenbrainz.clickhouse.result_consumer"
+    depends_on:
+      - redis
+      - lb_db
+      - rabbitmq
+      - couchdb
+
+  spotify_reader:
+    image: web
+    volumes:
+      - ..:/code/listenbrainz:z
+    command: python3 -m "listenbrainz.listens_importer.spotify"
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - redis
+      - lb_db
+      - rabbitmq
+
+  lastfm_importer:
+    image: web
+    volumes:
+      - ..:/code/listenbrainz:z
+    command: python3 -m "listenbrainz.listens_importer.lastfm"
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - redis
+      - rabbitmq
+      - lb_db
+
+  librefm_importer:
+    image: web
+    volumes:
+      - ..:/code/listenbrainz:z
+    command: python3 -m "listenbrainz.listens_importer.librefm"
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - redis
+      - rabbitmq
+      - lb_db
+
+  websockets:
+    image: web
+    volumes:
+      - ..:/code/listenbrainz:z
+    command: python run_websockets.py -h 0.0.0.0 -p 8102
+    ports:
+      - "127.0.0.1:8102:8102"
+    user: "${LB_DOCKER_USER:-root}:${LB_DOCKER_GROUP:-root}"
+    depends_on:
+      - redis
+      - lb_db
+      - rabbitmq
+
+  static_builder:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: listenbrainz-frontend-dev
+    command: npm run build:dev
+    user: "${LB_DOCKER_USER:-node}:${LB_DOCKER_GROUP:-node}"
+    volumes:
+      - ../frontend:/code/frontend:z
+
+# Uncomment the following lines if you want to connect the LB network to a musicbrainz-docker network to access a MB replica
+# TODO: re-comment these before merging this code
+# networks:
+#   default:
+#     name: musicbrainz-docker_default
+#     external: true

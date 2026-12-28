@@ -1,0 +1,610 @@
+@use "sass:map";
+
+$playlist-background-color: $body-tertiary-bg;
+$description-lines: 2;
+$long-description-lines: 8;
+
+.playlist-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  line-height: 1.5em;
+  gap: 1rem;
+
+  .playlist-view-options {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .playlist-view-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+  }
+
+  .create-playlist-btn {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}
+
+.playlists-page-layout {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+
+  @media (min-width: map.get($grid-breakpoints, "lg")) {
+    margin-right: -15px;
+  }
+
+  @media (max-width: map.get($grid-breakpoints, "lg")) {
+    flex-direction: column;
+    gap: 1rem;
+
+    .playlists-page-main {
+      order: 2;
+    }
+  }
+
+  .sidebar-playlists {
+    max-height: 85vh;
+    overflow-x: hidden;
+    min-width: 0;
+
+    > * {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .sidenav-content-grid {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    @media (max-width: map.get($grid-breakpoints, "lg")) {
+      max-height: calc(100vh - $brainzplayer-height);
+    }
+  }
+}
+
+.playlists-page-main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.playlist-sidebar-search {
+  display: flex;
+  gap: 0.35rem;
+  align-items: stretch;
+
+  .form-control {
+    min-width: 0;
+  }
+
+  button {
+    border: 1px solid $border-color;
+    border-radius: 0.375rem;
+    background: $body-bg;
+    padding: 0 0.75rem;
+  }
+}
+
+.playlist-sidebar-section-toggle {
+  cursor: pointer;
+
+  h4 {
+    margin: 0;
+  }
+}
+
+.playlist-sidebar-tags-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.playlist-sidebar-clear-tags {
+  padding: 0;
+  flex-shrink: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.playlist-sidebar-multiselect {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.playlist-sidebar-multiselect-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.375rem;
+  background: $body-bg;
+  border: 1px solid $border-color;
+  cursor: pointer;
+  overflow: hidden;
+
+  &:hover {
+    background: $gray-200;
+  }
+
+  input[type="checkbox"] {
+    flex: 0 0 auto;
+    margin: 0;
+    cursor: pointer;
+    accent-color: $blue;
+
+    &:focus {
+      outline: none;
+      box-shadow: 0 0 0 0.2rem rgba($blue, 0.25);
+    }
+  }
+}
+
+.playlist-sidebar-tag-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-sidebar-tag-count {
+  flex: 0 0 auto;
+  color: $gray-600;
+  font-size: 1rem;
+}
+
+.playlist-sidebar-tag-filter {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.playlist-sidebar-tags-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.playlist-sidebar-show-more-tags {
+  align-self: center;
+  padding: 0;
+  text-decoration: none;
+}
+
+.playlist-sidebar-multiselect-option.is-selected {
+  border-color: $blue;
+  background: rgba($blue, 0.08);
+}
+
+.playlist-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.playlist-tag-badge {
+  background: $gray-200;
+  color: $gray-800;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 1rem;
+}
+
+.playlist-tag-more {
+  color: $gray-600;
+  font-size: 1.2rem;
+  align-self: center;
+}
+
+.playlist-header-tags {
+  .playlist-tag-badge {
+    font-size: 1.2rem;
+  }
+
+  .playlist-tag-more {
+    font-size: 1rem;
+  }
+
+  @media (max-width: map.get($grid-breakpoints, "md")) {
+    .playlist-tag-badge {
+      font-size: 1rem;
+    }
+  }
+}
+
+.entity-page-header .playlist-info {
+  @media (max-width: map.get($grid-breakpoints, "md")) {
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.playlist-info .description {
+  white-space: pre-wrap;
+  overflow: hidden;
+}
+
+#playlists-container {
+  display: flex;
+  flex-wrap: wrap;
+  padding-top: 1em;
+
+  &.list-view {
+    flex-direction: column;
+  }
+
+  .playlist {
+    margin: 0.5em;
+    width: 15em;
+    height: 15em !important;
+    position: relative;
+
+    @media (max-width: map.get($grid-breakpoints, "xl")) {
+      width: calc(33.333% - 1em);
+      min-width: 12rem;
+    }
+
+    @media (max-width: map.get($grid-breakpoints, "lg")) {
+      width: calc(50% - 1em);
+    }
+
+    @media (max-width: map.get($grid-breakpoints, "sm")) {
+      width: calc(100% - 1em);
+      height: auto !important;
+      min-height: 12rem;
+    }
+
+    .playlist-card-action-dropdown {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+    }
+
+    .playlist-card-action-button {
+      position: absolute;
+      bottom: 0;
+      border: none;
+      padding: 5px;
+      width: 100%;
+      display: block;
+      color: white;
+      background: $blue;
+
+      &::after {
+        display: none;
+      }
+    }
+
+    .info {
+      display: block;
+      padding: 1em;
+      height: 100%;
+      width: 100%;
+      background-color: $playlist-background-color;
+      overflow: hidden;
+      > * {
+        margin: 0.5em 0;
+        &:first-child {
+          margin: 0;
+        }
+      }
+
+      .playlist-tags-row {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .playlist-tag-badge {
+        display: inline-block;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: top;
+      }
+
+      .playlist-tag-more {
+        flex-shrink: 0;
+      }
+    }
+  }
+
+  .playlist-card-list-view {
+    display: flex;
+    flex-direction: row;
+    border: 1px solid $border-color;
+    padding: 1rem;
+    margin: 0.5rem 0;
+    min-height: 8rem;
+    border-radius: 10px;
+    gap: 3rem;
+
+    @media (max-width: map.get($grid-breakpoints, "md")) {
+      flex-direction: column;
+      gap: 1rem;
+      padding: 0.75rem;
+    }
+
+    @media (max-width: 640px) {
+      gap: 0;
+    }
+
+    &:hover {
+      cursor: pointer;
+    }
+
+    .playlist-card-container {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      gap: 0.8rem;
+      min-width: 0;
+
+      @media (max-width: map.get($grid-breakpoints, "md")) {
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .playlist-info {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        min-width: 0;
+
+        @media (max-width: map.get($grid-breakpoints, "md")) {
+          gap: 1rem;
+          align-items: flex-start;
+        }
+
+        .playlist-index {
+          min-width: 2rem;
+          text-align: right;
+          font-weight: bold;
+        }
+      }
+    }
+
+    .playlist-info-content {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 1rem;
+
+      @media (min-width: 640px) {
+        margin-bottom: 0;
+      }
+
+      .playlist-title {
+        font-size: 1.75rem;
+        a {
+          font-weight: 500;
+          color: #353070;
+          text-decoration: none;
+        }
+
+        @media (max-width: map.get($grid-breakpoints, "md")) {
+          font-size: 1.35rem;
+        }
+      }
+    }
+
+    .playlist-more-info {
+      align-self: center;
+      flex-shrink: 0;
+
+      @media (max-width: map.get($grid-breakpoints, "md")) {
+        align-self: flex-start;
+      }
+
+      .playlist-stats {
+        display: flex;
+        flex-direction: column;
+
+        .playlist-date {
+          color: #6b7280;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+      }
+    }
+
+    .playlist-actions {
+      align-self: center;
+      margin: 1rem;
+
+      @media (max-width: map.get($grid-breakpoints, "md")) {
+        align-self: flex-end;
+        margin: 0;
+      }
+    }
+  }
+}
+
+.new-playlist {
+  margin: 0.5em;
+  width: 15em;
+  cursor: pointer;
+  // using !important to overwrite styles from Card component
+  // (not classes but DOM element.style
+  background: $blue !important;
+  height: initial !important;
+  color: white;
+  text-align: center;
+
+  @media (max-width: map.get($grid-breakpoints, "xl")) {
+    width: calc(33.333% - 1em);
+    min-width: 12rem;
+  }
+
+  @media (max-width: map.get($grid-breakpoints, "lg")) {
+    width: calc(50% - 1em);
+  }
+
+  @media (max-width: map.get($grid-breakpoints, "sm")) {
+    width: calc(100% - 1em);
+  }
+
+  &.list-view {
+    width: auto;
+
+    @media (max-width: map.get($grid-breakpoints, "sm")) {
+      width: calc(100% - 1em);
+    }
+  }
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 2em;
+    padding: 1em;
+    height: 100%;
+    > span {
+      // "Create new playlist" text
+      line-height: 1.2em;
+    }
+  }
+}
+
+#playlist {
+  .playlist-details {
+    .title {
+      line-height: 1em;
+      padding-bottom: 0.5em;
+      border-bottom: 1px solid $blue;
+    }
+    .info {
+      display: flex;
+      flex-wrap: wrap;
+      color: $gray-600;
+      margin: 0.5em 0;
+      > * {
+        padding: 0 0.7em;
+      }
+    }
+  }
+
+  #add-track {
+    background-color: $orange !important;
+    > *:first-child {
+      display: flex;
+      align-items: center;
+      color: white;
+      font-size: 1.3em;
+      font-weight: bold;
+    }
+    > .search > * {
+      width: 95%;
+    }
+  }
+}
+// The drag icon used for sorting items in a playlist
+.playlist-item-card .main-content .drag-handle {
+  align-items: center;
+  cursor: move;
+  flex: 0;
+  display: block;
+  align-self: center;
+  min-width: 3em;
+}
+
+.playlist-item-card .main-content .drag-handle.disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Pure CSS multiline ellipsis by Sagi Shrieber:
+    http://hackingui.com/a-pure-css-solution-for-multiline-text-truncation/
+*/
+.text-summary {
+  overflow: hidden;
+  position: relative;
+  line-height: 1.2em;
+  max-height: $description-lines * 1.2em;
+  line-clamp: $description-lines;
+  -webkit-line-clamp: $description-lines;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  padding-right: 2em;
+  margin-top: 0.5rem;
+  mask-image: linear-gradient(180deg, #000 60%, transparent 98%);
+  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 98%);
+
+  &.long {
+    max-height: $long-description-lines * 1.2em;
+    line-clamp: $long-description-lines;
+    -webkit-line-clamp: $long-description-lines;
+  }
+
+  &.expanded {
+    line-clamp: none;
+    -webkit-line-clamp: none;
+    max-height: unset;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  p {
+    margin-bottom: 0;
+  }
+}
+
+.playlist-sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.playlist-card-list-view .text-summary,
+.playlist .text-summary {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+#playlist .header .playlist-tracks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+#playlist .header .playlist-tracks-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+}

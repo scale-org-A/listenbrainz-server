@@ -1,0 +1,8 @@
+Hi {{ username }}!
+
+We have paused your ListenBrainz account {{ username }} because of a problem with your account.
+This could be an issue with your submitter/scrobbler, or that you triggered an anti-bot protection.
+Please contact us {{ url }} if you have any questions about this.
+
+Best,
+The ListenBrainz Team
